@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚨 スパイウェア疑似体験アプリ (キーロガー編)</title>
+    <style>
+        /* --- CSS for UI/UX - Googleライクなクリーンデザインに調整 --- */
+        :root {
+            --primary-color: #1a73e8; /* Google Blue */
+            --secondary-color: #202124; /* Dark gray for text */
+            --background-color: #f8f9fa; /* Light grey/off-white background */
+            --card-background: #ffffff;
+            --success-color: #1a73e8; /* Blue for primary button */
+            --danger-color: #c0392b;
+            --border-color: #dadce0; /* Light grey border */
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--secondary-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column; /* 縦方向に配置 */
+            justify-content: flex-start;
+            align-items: center; /* 中央寄せ */
+            min-height: 100vh;
+        }
+
+        /* ページ全体のタイトル */
+        .main-title {
+            color: var(--secondary-color);
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            font-size: 1.8em;
+            width: 100%;
+            max-width: 1000px; /* グリッドコンテナと同じ最大幅 */
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            /* グリッド構成を修正: 操作エリアとログエリアを2:1から3:2程度に調整 */
+            grid-template-columns: 3fr 2fr; 
+            display: grid;
+            gap: 20px;
+        }
+        
+        /* --- ロゴスタイル (カード内配置用) --- */
+        .logo-card {
+            font-size: 2.5em; 
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* --- 左側（操作エリア） - Googleのログインプロンプト風の白いカード --- */
+        .interaction-area {
+            background-color: var(--card-background);
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px 0 rgba(0,0,0,0.06); 
+            border: 1px solid var(--border-color);
+            text-align: left; 
+        }
+
+        .interaction-area h2 {
+            border-left: none;
+            padding-left: 0;
+            font-size: 2em; 
+            color: var(--secondary-color);
+            margin-top: 5px;
+            margin-bottom: 30px;
+            text-align: center;
+            font-weight: 400; 
+        }
+        
+        /* ラベルは入力フィールドの上部にシンプルに表示 */
+        label {
+            display: block;
+            margin-top: 20px;
+            font-weight: 500;
+            font-size: 0.95em;
+            color: #5f6368;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 95%; /* 枠線の内側で幅を調整 */
+            padding: 15px 12px;
+            margin-top: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 1em;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 1px var(--primary-color);
+        }
+
+        .login-button {
+            background-color: var(--success-color); /* Blue */
+            color: white;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 500;
+            margin-top: 30px;
+            float: right; 
+            transition: background-color 0.3s;
+        }
+
+        .login-button:hover {
+            background-color: #1765cf;
+        }
+        
+        /* --- 右側（ログエリア - 監視窓） --- */
+        .log-area {
+            background-color: #2c3e50; 
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .log-area h3 {
+            color: white;
+            margin-top: 0;
+            font-size: 1.1em;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #7f8c8d;
+        }
+        
+        /* 監視プログラムのステータス表示 */
+        .log-area h3::before {
+            content: '💻 盗聴プログラムが稼働中'; 
+            display: block;
+            color: #f39c12; /* 警告色 */
+            font-size: 0.8em;
+            margin-bottom: 5px;
+        }
+
+        #keystroke-log {
+            height: 400px;
+            background-color: #202124; 
+            color: #2ecc71; /* 緑色のテキスト */
+            padding: 10px;
+            overflow-y: scroll;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-size: 0.9em;
+            line-height: 1.4;
+        }
+
+        /* ログの項目を強調 */
+        .keystroke-log strong {
+            color: #e74c3c; /* 盗まれた情報を赤で強調 */
+            font-weight: bold;
+        }
+
+        /* --- 解説/まとめエリア --- */
+        .explanation-area {
+            grid-column: 1 / -1;
+            background-color: var(--card-background);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px 0 rgba(0,0,0,0.06);
+            margin-top: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .explanation-area h2 {
+             border-left: 5px solid var(--primary-color);
+             padding-left: 10px;
+             color: var(--secondary-color);
+        }
+
+        .explanation-area p {
+            line-height: 1.7;
+        }
+        
+        .security-tip {
+            color: var(--danger-color);
+            font-weight: bold;
+            background-color: #fceae9;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 20px;
+            border: 1px dashed var(--danger-color);
+        }
+
+        /* モーダル表示のためのスタイル */
+        .custom-modal {
+            position: fixed; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%);
+            background: var(--card-background); 
+            padding: 30px; 
+            border-radius: 10px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 1000; 
+            text-align: center; 
+            border: 3px solid var(--danger-color);
+            width: 80%;
+            max-width: 400px;
+        }
+        .modal-button {
+            padding: 10px 20px; 
+            background-color: var(--success-color); 
+            color: white; 
+            border: none; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            margin-top: 20px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        .modal-button:hover {
+             background-color: #1765cf;
+        }
+
+        /* レスポンシブ対応 (モバイル向け) */
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr; /* 1列レイアウトに変更 */
+                gap: 15px;
+            }
+
+            .interaction-area, .log-area, .explanation-area {
+                padding: 20px;
+            }
+
+            #keystroke-log {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ページ全体タイトル (グリッド外) -->
+    <h1 class="main-title">🚨 スパイウェア疑似体験：キーロガーの脅威</h1>
+
+    <div class="container">
+
+        <!-- 左側：ユーザー操作エリア (シミュレーション対象) -->
+        <div class="interaction-area">
+            <p class="logo-card">G</p>
+            <h2>ようこそ</h2>
+            <p style="color: #5f6368; text-align: center; margin-bottom: 20px;"><strong>体験ミッション:</strong> 以下の共有PCの画面だと思って、ログイン情報を入力してください。裏で何が起きているか、右側のログエリアに注目しましょう。</p>
+
+            <form id="login-form">
+                <label for="username">ユーザーID (メールアドレス)</label>
+                <!-- プレースホルダーを修正 -->
+                <input type="text" id="username" name="username" placeholder="例：sample@g.nagano-c.ed.jp" required>
+
+                <label for="password">🔑 パスワード</label>
+                <input type="password" id="password" name="password" placeholder="パスワードを入力..." required>
+                
+                <button type="submit" class="login-button">次へ</button>
+            </form>
+        </div>
+
+        <!-- 右側：スパイウェアのログエリア (体験の鍵) -->
+        <div class="log-area">
+            <h3>🔴 盗聴されたキー入力データ</h3>
+            <div id="keystroke-log" class="keystroke-log">
+                キーボードの入力待ち... (ここにあなたの入力が記録されます)
+            </div>
+        </div>
+        
+        <!-- 下部：解説とまとめエリア -->
+        <div class="explanation-area">
+            <h2>💡 体験からの学びと対策</h2>
+            <p>このシミュレーションで体験したように、<strong>キーロガー</strong>は<strong>ユーザーが入力したキーボードの操作をそのまま記録</strong>し、悪意のある第三者へ送信するスパイウェアの一種です。パスワードや個人を特定する情報など、<strong>機密性の高い情報</strong>はすべて盗聴の対象となります。</p>
+
+            <div class="security-tip">
+                <strong>【重要な対策】</strong><br>
+                不特定多数が使用する公共のパソコンや、セキュリティが不明な端末では、<strong>絶対に重要な情報を入力しないでください</strong>。特にID、パスワード、金銭に関わる情報はスマートフォンや自身のPCなど、<strong>信頼できる端末でのみ</strong>扱わなければなりません。
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- JavaScript for Keylogging Simulation ---
+        
+        // DOM要素の取得
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const keystrokeLog = document.getElementById('keystroke-log');
+        const form = document.getElementById('login-form');
+
+        let recordedLog = "";
+
+        /**
+         * ログを整形して表示する関数
+         * @param {string} key - 押されたキーの文字
+         * @param {boolean} isSensitive - 機密情報入力フィールドからの入力であるか
+         */
+        const updateLogDisplay = (key, isSensitive = false) => {
+            let displayKey = key;
+            
+            // 特殊キーの表示を調整
+            if (key === 'Enter') {
+                displayKey = '↩️ ENTER (送信)';
+            } else if (key === ' ') {
+                displayKey = '[SPACE]';
+            } else if (key === 'Backspace') {
+                displayKey = '⬅️ BACKSPACE';
+            } else if (key.length > 1) {
+                // Shift, Alt, Ctrl などの制御キーはログに詳細表示しない
+                return; 
+            }
+
+            // 時刻情報を取得
+            const timestamp = new Date().toLocaleTimeString('ja-JP');
+            
+            // ログのエントリーを生成 (機密情報なら<strong>タグで強調)
+            const logEntry = `<span style="color: #7f8c8d;">[${timestamp}]</span> ${isSensitive ? '🔑' : '📝'} ${isSensitive ? `<strong>${displayKey}</strong>` : displayKey}`;
+
+            // 最新のログを追加
+            recordedLog += logEntry + '<br>';
+            
+            // ログエリアを更新し、一番下までスクロールして最新のエントリーを見せる
+            keystrokeLog.innerHTML = recordedLog;
+            keystrokeLog.scrollTop = keystrokeLog.scrollHeight;
+        };
+
+        // すべての入力フィールドに共通のキーイベントリスナーを設定
+        const inputFields = [usernameInput, passwordInput];
+        
+        inputFields.forEach(input => {
+            // キーが押されたときに発生するイベント
+            input.addEventListener('keydown', (event) => {
+                // パスワードのフィールドなら機密情報と判定
+                let isSensitive = (input.id === 'password');
+                updateLogDisplay(event.key, isSensitive);
+            });
+        });
+
+        // フォーム送信時のイベント (入力が完了し、情報が送信されたことをログに記録)
+        form.addEventListener('submit', (event) => {
+            event.preventDefault(); // フォームの実際の送信（ページ遷移）を防止
+            
+            const timestamp = new Date().toLocaleTimeString('ja-JP');
+            // 送信完了を強調してログに追記
+            const completeLog = `<span style="color: #f39c12;">[${timestamp}]</span> ⚡️ <strong>[フォーム送信完了]</strong>: 盗まれた情報が第三者へ送られました。<hr>`;
+
+            recordedLog += completeLog;
+            keystrokeLog.innerHTML = recordedLog;
+            keystrokeLog.scrollTop = keystrokeLog.scrollHeight;
+            
+            // カスタムモーダルUIを表示（Canvasでのalert禁止対応）
+            
+            const messageBox = document.createElement('div');
+            messageBox.className = 'custom-modal';
+            messageBox.innerHTML = `
+                <h3 style="color: var(--danger-color);">⚠️ ログイン成功 (シミュレーション)</h3>
+                <p>しかし、<strong>あなたの入力はすべて記録され、送信されました。</strong></p>
+                <p>これがキーロガーの脅威です。</p>
+                <button onclick="this.parentNode.remove()" class="modal-button">閉じる</button>
+            `;
+            document.body.appendChild(messageBox);
+
+
+            // フォームをリセットして次の体験に備える
+            form.reset();
+            usernameInput.focus();
+        });
+
+        // 初期メッセージの表示
+        window.onload = () => {
+            keystrokeLog.innerHTML = "キーボードの入力待ち... (ここにあなたの入力が記録されます)";
+        };
+
+    </script>
+</body>
+</html>
